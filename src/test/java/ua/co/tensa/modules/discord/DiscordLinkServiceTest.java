@@ -98,6 +98,29 @@ class DiscordLinkServiceTest {
     }
 
     @Test
+    void adminCanFindLinkedPlayerByNameIgnoringCaseAndUnlinkIt() throws Exception {
+        DiscordSettings settings = DiscordTestSettings.create(tempDir, config -> config.linkedRoleId = "");
+        InMemoryDiscordLinkRepository repository = new InMemoryDiscordLinkRepository();
+        repository.initialize();
+        UUID playerId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        try (DiscordLinkService service = new DiscordLinkService(
+                repository,
+                new LinkCodeRegistry(settings.linkCodeTtl(), settings.linkCodeLength()),
+                new LinkGateway(),
+                settings
+        )) {
+            DiscordLinkService.IssuedCode issued = service.issue(playerId, "Roxy", Instant.now());
+            service.complete(issued.code(), "32345678901234567", "RoxyDiscord").get();
+
+            assertThat(service.findByPlayerName("rOXY")).map(LinkedAccount::playerUuid).contains(playerId);
+            assertThat(service.findByPlayerName("Nobody")).isEmpty();
+
+            assertThat(service.unlink(playerId).get().type()).isEqualTo(DiscordLinkService.ResultType.UNLINKED);
+            assertThat(service.findByPlayerName("Roxy")).isEmpty();
+        }
+    }
+
+    @Test
     void linkDoesNotPerformDiscordRoleCallsWhenNoRoleIsConfigured() throws Exception {
         DiscordSettings settings = DiscordTestSettings.create(tempDir, config -> config.linkedRoleId = "");
         InMemoryDiscordLinkRepository repository = new InMemoryDiscordLinkRepository();

@@ -104,5 +104,8 @@ discord_status_linked: "<green>Прив'язано до Discord:</green> <white>
 discord_status_unlinked: "<gray>Discord-акаунт не прив'язано.</gray>"
 discord_unlink_success: "<green>Discord-акаунт відв'язано.</green>"
 discord_unlink_role_failed: "<red>Не вдалося зняти Discord-роль. Прив'язку залишено без змін.</red>"
+discord_admin_unlink_success: "<green>Discord-акаунт гравця</green> <white>{player}</white> <green>відв'язано.</green>"
+discord_admin_not_linked: "<gray>Гравець</gray> <white>{player}</white> <gray>не має прив'язки Discord.</gray>"
+discord_admin_no_permission: "<red>Недостатньо прав, щоб відв'язати іншого гравця.</red>"
 discord_link_busy: "<yellow>Сервіс прив'язки зараз зайнятий. Спробуйте пізніше.</yellow>"
 discord_link_error: "<red>Не вдалося змінити прив'язку. Спробуйте пізніше.</red>"

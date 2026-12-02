@@ -227,6 +227,10 @@ final class DiscordRuntime implements AutoCloseable {
         return links.unlink(playerUuid);
     }
 
+    Optional<LinkedAccount> findLinkedPlayer(String playerName) {
+        return links.findByPlayerName(playerName);
+    }
+
     String linkCommandName() {
         return settings.linkCommandName();
     }

@@ -1,5 +1,6 @@
 package ua.co.tensa.modules.discord;
 
+import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.command.SimpleCommand;
 import com.velocitypowered.api.proxy.Player;
 
@@ -7,9 +8,13 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 final class DiscordCommand implements SimpleCommand {
+    static final String ADMIN_PERMISSION = "tensa.discord.admin";
+
     private final DiscordRuntime runtime;
 
     DiscordCommand(DiscordRuntime runtime) {
@@ -18,6 +23,11 @@ final class DiscordCommand implements SimpleCommand {
 
     @Override
     public void execute(Invocation invocation) {
+        String[] args = invocation.arguments();
+        if (args.length > 1 && args[0].equalsIgnoreCase("unlink")) {
+            adminUnlink(invocation.source(), args[1]);
+            return;
+        }
         if (!(invocation.source() instanceof Player player)) {
             DiscordMessages.send(
                     invocation.source(),
@@ -33,7 +43,7 @@ final class DiscordCommand implements SimpleCommand {
                 : invocation.arguments()[0].toLowerCase(Locale.ROOT);
         switch (action) {
             case "link" -> link(player);
-            case "unlink" -> unlink(player);
+            case "unlink" -> unlink(player, player.getUniqueId(), null);
             case "status" -> status(player);
             default -> usage(player);
         }
@@ -108,33 +118,69 @@ final class DiscordCommand implements SimpleCommand {
         });
     }
 
-    private void unlink(Player player) {
-        runtime.unlink(player.getUniqueId()).whenComplete((result, error) -> {
+    private void adminUnlink(CommandSource source, String playerName) {
+        if (!source.hasPermission(ADMIN_PERMISSION)) {
+            DiscordMessages.send(
+                    source,
+                    "discord_admin_no_permission",
+                    "<red>Недостатньо прав, щоб відв'язати іншого гравця.</red>",
+                    Map.of()
+            );
+            return;
+        }
+        Optional<LinkedAccount> account = runtime.findLinkedPlayer(playerName);
+        if (account.isEmpty()) {
+            sendTargetNotLinked(source, playerName);
+            return;
+        }
+        unlink(source, account.get().playerUuid(), account.get().playerName());
+    }
+
+    /** targetName is null when players unlink themselves, and the linked player's name when an admin does it. */
+    private void unlink(CommandSource source, UUID playerUuid, String targetName) {
+        runtime.unlink(playerUuid).whenComplete((result, error) -> {
             if (error != null) {
-                sendBusy(player);
+                sendBusy(source);
                 return;
             }
             switch (result.type()) {
-                case UNLINKED -> DiscordMessages.send(
-                        player,
-                        "discord_unlink_success",
-                        "<green>Discord-акаунт відв'язано.</green>",
-                        Map.of()
-                );
-                case NOT_LINKED -> DiscordMessages.send(
-                        player,
-                        "discord_status_unlinked",
-                        "<gray>Discord-акаунт не прив'язано.</gray>",
-                        Map.of()
-                );
+                case UNLINKED -> {
+                    if (targetName == null) {
+                        DiscordMessages.send(
+                                source,
+                                "discord_unlink_success",
+                                "<green>Discord-акаунт відв'язано.</green>",
+                                Map.of()
+                        );
+                    } else {
+                        DiscordMessages.send(
+                                source,
+                                "discord_admin_unlink_success",
+                                "<green>Discord-акаунт гравця</green> <white>{player}</white> <green>відв'язано.</green>",
+                                Map.of("player", DiscordSanitizer.forMinecraft(targetName, 80))
+                        );
+                    }
+                }
+                case NOT_LINKED -> {
+                    if (targetName == null) {
+                        DiscordMessages.send(
+                                source,
+                                "discord_status_unlinked",
+                                "<gray>Discord-акаунт не прив'язано.</gray>",
+                                Map.of()
+                        );
+                    } else {
+                        sendTargetNotLinked(source, targetName);
+                    }
+                }
                 case ROLE_FAILED -> DiscordMessages.send(
-                        player,
+                        source,
                         "discord_unlink_role_failed",
                         "<red>Не вдалося зняти Discord-роль. Прив'язку залишено без змін.</red>",
                         Map.of()
                 );
                 default -> DiscordMessages.send(
-                        player,
+                        source,
                         "discord_link_error",
                         "<red>Не вдалося змінити прив'язку. Спробуйте пізніше.</red>",
                         Map.of()
@@ -152,9 +198,18 @@ final class DiscordCommand implements SimpleCommand {
         );
     }
 
-    private void sendBusy(Player player) {
+    private void sendTargetNotLinked(CommandSource source, String playerName) {
         DiscordMessages.send(
-                player,
+                source,
+                "discord_admin_not_linked",
+                "<gray>Гравець</gray> <white>{player}</white> <gray>не має прив'язки Discord.</gray>",
+                Map.of("player", DiscordSanitizer.forMinecraft(playerName, 80))
+        );
+    }
+
+    private void sendBusy(CommandSource source) {
+        DiscordMessages.send(
+                source,
                 "discord_link_busy",
                 "<yellow>Сервіс прив'язки зараз зайнятий. Спробуйте пізніше.</yellow>",
                 Map.of()

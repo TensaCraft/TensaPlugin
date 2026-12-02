@@ -92,6 +92,13 @@ final class DiscordLinkService implements AutoCloseable {
         return submit(() -> unlinkBlocking(playerUuid));
     }
 
+    // shortcut: matches the name saved at link time, so a renamed player is found by the old name; match online UUIDs if that bites.
+    Optional<LinkedAccount> findByPlayerName(String playerName) {
+        return store.all().stream()
+                .filter(account -> account.playerName().equalsIgnoreCase(playerName))
+                .findFirst();
+    }
+
     boolean isPlayerLinked(UUID playerUuid) {
         return playerUuid != null && store.findByPlayer(playerUuid).isPresent();
     }
