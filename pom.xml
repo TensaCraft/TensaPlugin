@@ -32,7 +32,7 @@
 
         <netty.version>4.2.18.Final</netty.version>
         <configurate.version>4.2.0</configurate.version>
-        <mariadb.version>3.5.7</mariadb.version>
+        <mariadb.version>3.5.11</mariadb.version>
         <h2.version>2.4.240</h2.version>
         <hikari.version>7.0.2</hikari.version>
         <junit.jupiter.version>6.0.3</junit.jupiter.version>
