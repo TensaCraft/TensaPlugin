@@ -22,7 +22,11 @@ public final class ProxyChatListener {
         // Do not deny signed chat here: Velocity documents that cancellation can
         // disconnect modern clients. The backend TensaProxy bridge suppresses the
         // local ServerChatEvent after the proxy has fanned the message out.
-        service.publishPlayer(event.getPlayer(), event.getResult().getMessage().orElse(event.getMessage()), "global");
+        String message = event.getResult().getMessage().orElse(event.getMessage());
+        if (ProxyChatText.isClientShare(message)) {
+            return; // the backend bridge lets it through as ordinary signed chat
+        }
+        service.publishPlayer(event.getPlayer(), message, "global");
     }
 
     @Subscribe

@@ -82,6 +82,18 @@ class ProxyChatListenerTest {
         assertThat(event.getResult().isAllowed()).isTrue();
     }
 
+    @Test
+    void xaeroWaypointSharesStayNativeChat() throws Exception {
+        Fixture fixture = fixture("");
+        PlayerChatEvent event = new PlayerChatEvent(fixture.player(),
+                "xaero-waypoint:Base:B:100:64:-20:6:false:0:Internal-overworld-waypoints");
+
+        fixture.listener().onPlayerChat(event);
+
+        assertThat(relayed).isEmpty();
+        assertThat(event.getResult().isAllowed()).isTrue();
+    }
+
     private Fixture fixture(String permission) throws Exception {
         Tensa.pluginPath = tempDir;
         Files.createDirectories(tempDir.resolve("communications"));

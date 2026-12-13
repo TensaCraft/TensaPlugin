@@ -4,6 +4,14 @@ final class ProxyChatText {
     private ProxyChatText() {
     }
 
+    /**
+     * Xaero's Minimap shares a waypoint as a chat line with this prefix; the receiving clients take the sharer from
+     * the signed player message, so such lines must stay native backend chat instead of a proxy system message.
+     */
+    static boolean isClientShare(String message) {
+        return message != null && message.startsWith("xaero-waypoint:");
+    }
+
     static String normalize(String input) {
         if (input == null || input.isBlank()) {
             return "";
